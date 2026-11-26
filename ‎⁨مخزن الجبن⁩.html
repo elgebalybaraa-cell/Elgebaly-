@@ -1,0 +1,426 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>مخزن الجبن</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout: cold-room ledger. Stat strip on top, filterable stock cards on the left, order slip on the side. */
+:root{
+  --bg:#EDF0EC; --surface:#F9FAF7; --ink:#1B2724; --muted:#5C6B66; --line:#D3DAD5; --chip:#E1E7E2;
+  --accent:#C98412; --accent-ink:#241700; --ok:#2B7A50; --warn:#B8650E; --bad:#B3372E;
+  --font-display:"Reem Kufi","Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;
+  --font-body:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101614; --surface:#19211E; --ink:#E7EEEA; --muted:#93A39C; --line:#2B3732; --chip:#232E2A;
+    --accent:#E0A030; --accent-ink:#1F1400; --ok:#5DC38D; --warn:#E8963A; --bad:#F0786E; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101614; --surface:#19211E; --ink:#E7EEEA; --muted:#93A39C; --line:#2B3732; --chip:#232E2A;
+  --accent:#E0A030; --accent-ink:#1F1400; --ok:#5DC38D; --warn:#E8963A; --bad:#F0786E; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); direction:rtl; font-family:var(--font-body); font-size:15px; line-height:1.6;
+  padding-block:20px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:1100px; margin-inline:auto; display:flex; flex-direction:column; gap:20px}
+h1,h2,h3{font-family:var(--font-display); margin:0; text-wrap:balance; font-weight:700}
+button,input,select,textarea{font:inherit; color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header.top{display:flex; flex-wrap:wrap; gap:12px 20px; align-items:flex-end; justify-content:space-between; padding-bottom:16px; border-bottom:2px solid var(--ink)}
+header.top h1{font-size:2.1rem; line-height:1.15}
+.sub{color:var(--muted); font-size:.9rem; margin-top:4px}
+.coldroom{display:inline-flex; gap:8px; align-items:center; background:var(--chip); border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:.85rem}
+.dot{width:8px; height:8px; border-radius:50%; background:var(--ok)}
+
+.stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-block:1px solid var(--line)}
+.stat{padding:12px 14px; border-inline-start:1px solid var(--line)}
+.stat:first-child{border-inline-start:0}
+.stat .k{color:var(--muted); font-size:.8rem}
+.stat .v{font-family:var(--font-display); font-size:1.6rem; font-weight:700; line-height:1.3}
+.stat .v small{font-family:var(--font-body); font-size:.8rem; color:var(--muted); font-weight:400}
+.stat.alert .v{color:var(--bad)}
+
+details.sheet{background:var(--surface); border:1px solid var(--line); border-radius:8px}
+details.sheet summary{padding:12px 14px; cursor:pointer; font-weight:600; display:flex; gap:10px; align-items:center; justify-content:space-between; list-style:none}
+details.sheet summary::-webkit-details-marker{display:none}
+.badge{font-size:.78rem; font-weight:500; padding:2px 10px; border-radius:999px; background:var(--chip); border:1px solid var(--line)}
+.badge.live{color:var(--ok); border-color:var(--ok)}
+.badge.sample{color:var(--warn); border-color:var(--warn)}
+.sheet-body{padding:0 14px 14px; display:flex; flex-direction:column; gap:10px}
+.row{display:flex; flex-wrap:wrap; gap:8px}
+.row input[type=text],.row input[type=search]{flex:1 1 260px; min-width:0}
+input[type=text],input[type=search],input[type=number],select,textarea{
+  background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 10px; min-height:40px
+}
+textarea{width:100%; min-height:110px; resize:vertical}
+.btn{background:var(--accent); color:var(--accent-ink); border:0; border-radius:6px; padding:8px 16px; font-weight:600; min-height:40px}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+.btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+.hint{color:var(--muted); font-size:.85rem; margin:0}
+.cols{display:flex; flex-wrap:wrap; gap:6px}
+.cols span{background:var(--chip); border:1px solid var(--line); border-radius:4px; padding:1px 8px; font-size:.8rem}
+.msg{margin:0; font-size:.9rem; min-height:1.4em}
+.msg.bad{color:var(--bad)} .msg.ok{color:var(--ok)} .msg.warn{color:var(--warn)}
+
+.main{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; align-items:start}
+.filters{display:flex; flex-direction:column; gap:10px; margin-bottom:14px}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{background:var(--chip); border:1px solid var(--line); border-radius:999px; padding:4px 14px; font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.toggle{display:inline-flex; gap:6px; align-items:center; font-size:.9rem}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.card h3{font-size:1.1rem; overflow-wrap:anywhere}
+.meta{color:var(--muted); font-size:.85rem}
+.price{display:flex; align-items:baseline; gap:6px}
+.price b{font-family:var(--font-display); font-size:1.4rem}
+.price span{color:var(--muted); font-size:.8rem}
+.stock{display:flex; flex-direction:column; gap:4px}
+.stock .line{display:flex; justify-content:space-between; font-size:.85rem}
+.bar{height:6px; border-radius:3px; background:var(--chip); overflow:hidden}
+.bar i{display:block; height:100%; background:var(--ok)}
+.st-low .bar i{background:var(--warn)} .st-out .bar i{background:var(--bad)}
+.pill{font-size:.78rem; font-weight:600}
+.st-ok .pill{color:var(--ok)} .st-low .pill{color:var(--warn)} .st-out .pill{color:var(--bad)}
+.add{display:flex; gap:6px; margin-top:auto}
+.add input{width:80px; flex:none}
+.add .btn{flex:1}
+.empty{padding:28px 14px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:8px}
+
+aside.slip{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px; position:sticky; top:12px}
+.slip h2{font-size:1.25rem}
+.lines{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.lines li{display:flex; gap:8px; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px dashed var(--line)}
+.lines .n{flex:1; min-width:0; overflow-wrap:anywhere}
+.lines .q{color:var(--muted); font-size:.82rem}
+.x{background:transparent; border:0; color:var(--bad); font-size:1.1rem; padding:2px 8px}
+.total{display:flex; justify-content:space-between; font-weight:600; font-size:1.05rem}
+
+@media (max-width:860px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  aside.slip{position:static}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat:nth-child(3){border-inline-start:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  header.top h1{font-size:1.7rem}
+}
+@media (prefers-reduced-motion:no-preference){ .bar i{transition:width .3s} }
+</style>
+
+<div dir="rtl" lang="ar" class="wrap">
+  <header class="top">
+    <div>
+      <h1>مخزن الجبن</h1>
+      <p class="sub">جرد الأصناف وأسعار اليوم</p>
+    </div>
+    <span class="coldroom"><span class="dot" aria-hidden="true"></span>غرفة التبريد · ٢–٦°م</span>
+  </header>
+
+  <section class="stats" aria-label="ملخص المخزون">
+    <div class="stat"><div class="k">عدد الأصناف</div><div class="v num" id="s-count">0</div></div>
+    <div class="stat"><div class="k">إجمالي المخزون</div><div class="v num"><span id="s-kg">0</span> <small>كجم</small></div></div>
+    <div class="stat"><div class="k">قيمة المخزون</div><div class="v num"><span id="s-val">0</span> <small>ج.م</small></div></div>
+    <div class="stat alert"><div class="k">تحتاج توريد</div><div class="v num" id="s-low">0</div></div>
+  </section>
+
+  <details class="sheet" id="sheetBox">
+    <summary><span>الربط مع جوجل شيت</span><span class="badge sample" id="srcBadge">بيانات تجريبية</span></summary>
+    <div class="sheet-body">
+      <p class="hint">الصق رابط الشيت. يقرأ الموقع الصف الأول كعناوين، وبعده صف لكل صنف بهذا الترتيب:</p>
+      <div class="cols" aria-label="ترتيب الأعمدة"><span>الصنف</span><span>النوع</span><span>بلد المنشأ</span><span>سعر الكيلو</span><span>المخزون (كجم)</span><span>الحد الأدنى (كجم)</span></div>
+      <div class="row">
+        <input type="text" id="sheetLink" inputmode="url" dir="ltr" placeholder="https://docs.google.com/spreadsheets/d/..." aria-label="رابط جوجل شيت">
+        <button class="btn" id="syncBtn" type="button">تحديث من الشيت</button>
+      </div>
+      <p class="msg" id="sheetMsg" role="status" aria-live="polite"></p>
+      <p class="hint">الأصناف الظاهرة الآن أمثلة لشكل الصفحة، وتختفي بمجرد قراءة الشيت.</p>
+    </div>
+  </details>
+
+  <div class="main">
+    <main>
+      <div class="filters">
+        <div class="row">
+          <input type="search" id="q" placeholder="ابحث باسم الصنف أو بلد المنشأ" aria-label="بحث">
+          <select id="sort" aria-label="الترتيب">
+            <option value="name">ترتيب بالاسم</option>
+            <option value="stock">الأقل مخزونًا أولًا</option>
+            <option value="price-asc">الأرخص سعرًا</option>
+            <option value="price-desc">الأعلى سعرًا</option>
+          </select>
+          <label class="toggle"><input type="checkbox" id="lowOnly"> المنخفض والناقص فقط</label>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="النوع"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <aside class="slip" aria-label="قائمة الطلب">
+      <h2>قائمة الطلب</h2>
+      <ul class="lines" id="lines"></ul>
+      <div class="total"><span>الإجمالي</span><span class="num"><span id="total">0</span> ج.م</span></div>
+      <input type="text" id="cust" placeholder="اسم العميل (اختياري)" aria-label="اسم العميل">
+      <div class="row">
+        <button class="btn" id="copyBtn" type="button">نسخ الطلب</button>
+        <button class="btn ghost" id="clearBtn" type="button">تفريغ</button>
+      </div>
+      <p class="msg" id="slipMsg" role="status" aria-live="polite"></p>
+      <textarea id="fallback" hidden readonly aria-label="نص الطلب للنسخ"></textarea>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  var SERVER = "Google Sheets", TOOL = "get_values", RANGE = "A1:F500";
+  var SAMPLE = [
+    ["شيدر أحمر","شيدر","إنجلترا",420,86,40],
+    ["موتزاريلا بلوك","موتزاريلا","مصر",230,140,60],
+    ["جبنة رومي","رومي","مصر",310,22,30],
+    ["فيتا دنماركي","فيتا","الدنمارك",185,0,50],
+    ["حلوم قبرصي","حلوم","قبرص",340,64,25],
+    ["بارميزان ريجيانو","بارميزان","إيطاليا",980,18,10],
+    ["إيدام كرة","إيدام","هولندا",460,47,20],
+    ["جودة شرائح","جودة","هولندا",395,9,25]
+  ];
+  var nf = new Intl.NumberFormat("ar-EG", {maximumFractionDigits:1});
+  var $ = function(s){ return document.querySelector(s); };
+  var state = { items: [], source: "sample", type: "", basket: {} };
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function parseNum(v){
+    var s = String(v == null ? "" : v)
+      .replace(/[٠-٩]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+      .replace(/[٬,]/g, "").replace(/٫/g, ".");
+    var m = s.match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  }
+  function rowsToItems(rows){
+    return rows.map(function(r){
+      return { name: String(r[0] == null ? "" : r[0]).trim(), type: String(r[1] == null ? "" : r[1]).trim() || "غير مصنف",
+        origin: String(r[2] == null ? "" : r[2]).trim(), price: parseNum(r[3]), stock: parseNum(r[4]), min: parseNum(r[5]) };
+    }).filter(function(i){ return i.name; });
+  }
+  function status(i){
+    if (i.stock <= 0) return { k: "out", t: "نفد" };
+    if (i.stock <= i.min) return { k: "low", t: "منخفض" };
+    return { k: "ok", t: "متوفر" };
+  }
+  function setItems(items, source){
+    state.items = items; state.source = source; state.type = ""; state.basket = {};
+    var b = $("#srcBadge");
+    b.textContent = source === "sheet" ? "متصل بالشيت" : "بيانات تجريبية";
+    b.className = "badge " + (source === "sheet" ? "live" : "sample");
+    render(); renderSlip();
+  }
+
+  function renderStats(){
+    var kg = 0, val = 0, low = 0;
+    state.items.forEach(function(i){ kg += i.stock; val += i.stock * i.price; if (status(i).k !== "ok") low++; });
+    $("#s-count").textContent = nf.format(state.items.length);
+    $("#s-kg").textContent = nf.format(kg);
+    $("#s-val").textContent = nf.format(Math.round(val));
+    $("#s-low").textContent = nf.format(low);
+  }
+  function renderChips(){
+    var box = $("#chips"); box.textContent = "";
+    var types = [""].concat(state.items.map(function(i){ return i.type; }).filter(function(t, idx, a){ return a.indexOf(t) === idx; }));
+    types.forEach(function(t){
+      var b = el("button", "chip", t || "الكل");
+      b.type = "button"; b.setAttribute("aria-pressed", String(state.type === t));
+      b.addEventListener("click", function(){ state.type = t; render(); });
+      box.appendChild(b);
+    });
+  }
+  function visible(){
+    var q = $("#q").value.trim().toLowerCase(), low = $("#lowOnly").checked, sort = $("#sort").value;
+    var list = state.items.filter(function(i){
+      if (state.type && i.type !== state.type) return false;
+      if (low && status(i).k === "ok") return false;
+      if (q && (i.name + " " + i.origin + " " + i.type).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    list.sort(function(a, b){
+      if (sort === "stock") return a.stock - b.stock;
+      if (sort === "price-asc") return a.price - b.price;
+      if (sort === "price-desc") return b.price - a.price;
+      return a.name.localeCompare(b.name, "ar");
+    });
+    return list;
+  }
+  function render(){
+    renderStats(); renderChips();
+    var grid = $("#grid"); grid.textContent = "";
+    var list = visible();
+    if (!list.length){
+      grid.appendChild(el("div", "empty", state.items.length ? "لا توجد أصناف تطابق البحث." : "لا توجد أصناف بعد. أضف صفوفًا في الشيت ثم اضغط تحديث."));
+      grid.firstChild.style.gridColumn = "1 / -1";
+      return;
+    }
+    list.forEach(function(i){
+      var st = status(i), card = el("article", "card st-" + st.k);
+      card.appendChild(el("h3", null, i.name));
+      card.appendChild(el("div", "meta", i.type + (i.origin ? " · " + i.origin : "")));
+      var p = el("div", "price num"); p.appendChild(el("b", null, nf.format(i.price))); p.appendChild(el("span", null, "ج.م / كجم")); card.appendChild(p);
+      var s = el("div", "stock");
+      var ln = el("div", "line num"); ln.appendChild(el("span", null, nf.format(i.stock) + " كجم")); ln.appendChild(el("span", "pill", st.t)); s.appendChild(ln);
+      var bar = el("div", "bar"), fill = el("i"); var cap = Math.max(i.min * 3, i.stock, 1);
+      fill.style.width = Math.min(100, Math.round(i.stock / cap * 100)) + "%"; bar.appendChild(fill); s.appendChild(bar);
+      card.appendChild(s);
+      var add = el("div", "add");
+      var qty = el("input"); qty.type = "number"; qty.min = "1"; qty.step = "1"; qty.value = "5"; qty.setAttribute("aria-label", "الكمية بالكيلو لـ " + i.name);
+      var btn = el("button", "btn", st.k === "out" ? "غير متاح" : "أضف"); btn.type = "button"; btn.disabled = st.k === "out";
+      btn.addEventListener("click", function(){
+        var n = Math.max(1, parseNum(qty.value)), msg = $("#slipMsg");
+        if (n > i.stock){ n = i.stock; msg.className = "msg warn"; msg.textContent = "الكمية المتاحة من " + i.name + " هي " + nf.format(i.stock) + " كجم فقط."; }
+        else { msg.textContent = ""; }
+        state.basket[i.name] = Math.min(i.stock, (state.basket[i.name] || 0) + n); renderSlip();
+      });
+      add.appendChild(qty); add.appendChild(btn); card.appendChild(add);
+      grid.appendChild(card);
+    });
+  }
+
+  function basketRows(){
+    var rows = [];
+    Object.keys(state.basket).forEach(function(name){
+      var it = state.items.filter(function(x){ return x.name === name; })[0];
+      if (it) rows.push({ item: it, qty: state.basket[name] });
+    });
+    return rows;
+  }
+  function renderSlip(){
+    var ul = $("#lines"); ul.textContent = ""; var total = 0, rows = basketRows();
+    if (!rows.length){ var li = el("li"); li.appendChild(el("span", "q", "لم تُضف أصناف بعد.")); ul.appendChild(li); }
+    rows.forEach(function(r){
+      total += r.qty * r.item.price;
+      var li = el("li"), n = el("div", "n"); n.appendChild(el("div", null, r.item.name));
+      n.appendChild(el("div", "q num", nf.format(r.qty) + " كجم × " + nf.format(r.item.price) + " = " + nf.format(r.qty * r.item.price) + " ج.م"));
+      var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "حذف " + r.item.name);
+      x.addEventListener("click", function(){ delete state.basket[r.item.name]; renderSlip(); });
+      li.appendChild(n); li.appendChild(x); ul.appendChild(li);
+    });
+    $("#total").textContent = nf.format(total);
+  }
+  function orderText(){
+    var rows = basketRows(), t = 0, out = ["طلب جبن"], c = $("#cust").value.trim();
+    if (c) out.push("العميل: " + c);
+    rows.forEach(function(r){ var v = r.qty * r.item.price; t += v; out.push("- " + r.item.name + ": " + nf.format(r.qty) + " كجم × " + nf.format(r.item.price) + " = " + nf.format(v) + " ج.م"); });
+    out.push("الإجمالي: " + nf.format(t) + " ج.م"); return out.join("\n");
+  }
+  function copyOrder(){
+    var msg = $("#slipMsg"), fb = $("#fallback");
+    if (!basketRows().length){ msg.className = "msg warn"; msg.textContent = "أضف صنفًا واحدًا على الأقل."; return; }
+    var text = orderText();
+    function manual(){ fb.hidden = false; fb.value = text; fb.focus(); fb.select(); msg.className = "msg warn"; msg.textContent = "انسخ النص من الخانة بالأسفل."; }
+    try {
+      navigator.clipboard.writeText(text).then(function(){ fb.hidden = true; msg.className = "msg ok"; msg.textContent = "تم نسخ الطلب."; }, manual);
+    } catch (e) { manual(); }
+  }
+
+  /* ---- Google Sheets ---- */
+  function setMsg(text, cls){ var m = $("#sheetMsg"); m.className = "msg " + (cls || ""); m.textContent = text; }
+  function parseId(v){
+    var m = String(v || "").match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    if (m) return m[1];
+    return /^[a-zA-Z0-9_-]{20,}$/.test(String(v || "").trim()) ? String(v).trim() : "";
+  }
+  function pickKeys(schema){
+    var props = schema && schema.properties; if (!props) return null;
+    var names = Object.keys(props);
+    var idK = names.filter(function(n){ return /spreadsheet/i.test(n); })[0] || names.filter(function(n){ return /^id$/i.test(n); })[0];
+    var rK = names.filter(function(n){ return /^ranges?$/i.test(n); })[0] || names.filter(function(n){ return /range/i.test(n); })[0];
+    return idK && rK ? { id: idK, range: rK, arr: props[rK] && props[rK].type === "array" } : null;
+  }
+  function findValues(o, depth){
+    depth = depth || 0; if (depth > 6 || o == null) return null;
+    if (typeof o === "string"){ try { return findValues(JSON.parse(o), depth + 1); } catch (e) { return null; } }
+    if (Array.isArray(o)){
+      if (o.length && o.every(function(r){ return Array.isArray(r); })) return o;
+      for (var k = 0; k < o.length; k++){ var f = findValues(o[k], depth + 1); if (f) return f; }
+      return null;
+    }
+    if (typeof o === "object"){
+      if (Array.isArray(o.values)){ var v = findValues(o.values, depth + 1); if (v) return v; }
+      var keys = Object.keys(o);
+      for (var j = 0; j < keys.length; j++){ var g = findValues(o[keys[j]], depth + 1); if (g) return g; }
+    }
+    return null;
+  }
+  function explain(e){
+    var c = e && e.code;
+    if (c === "server_not_connected") return ["ربط Google Sheets غير مفعّل في حسابك. أضفه من إعدادات Claude ثم الموصلات، ثم أعد المحاولة.", "bad"];
+    if (c === "needs_reauth") return ["انتهت صلاحية ربط Google Sheets. أعد ربطه من إعدادات Claude ثم الموصلات.", "bad"];
+    if (c === "not_in_manifest" || c === "approval_required" || c === "consent_required") return ["لم تسمح للصفحة بقراءة Google Sheets. اضغط تحديث ووافق عند ظهور الطلب.", "warn"];
+    if (c === "blocked_by_policy") return ["مؤسستك تمنع هذه الأداة، فلا يمكن قراءة الشيت من هنا.", "bad"];
+    if (c === "selection_required") return ["لديك أكثر من ربط باسم Google Sheets. اختر واحدًا عند ظهور الطلب ثم أعد المحاولة.", "warn"];
+    if (c === "server_unavailable" || c === "upstream_error") return ["تعذر الوصول إلى جوجل الآن. انتظر قليلًا ثم اضغط تحديث.", "warn"];
+    if (c === "tool_error") return ["رفض جوجل القراءة. تأكد أن الرابط صحيح وأن لديك صلاحية على الشيت.", "bad"];
+    if (c === "not_granted" || c === "capability_disabled" || c === "capability_removed") return ["الربط يعمل فقط عند فتح الصفحة داخل Claude بحساب مسجّل.", "warn"];
+    return ["حدث خطأ غير متوقع أثناء القراءة. جرّب مرة أخرى.", "bad"];
+  }
+  var busy = false;
+  async function loadSheet(){
+    if (busy) return;
+    var id = parseId($("#sheetLink").value);
+    if (!id){ setMsg("الصق رابط جوجل شيت كاملًا.", "bad"); return; }
+    try { localStorage.setItem("cheese-sheet-link", $("#sheetLink").value.trim()); } catch (e) {}
+    var mcp = null;
+    try { mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null; } catch (e) {}
+    if (!mcp){ setMsg("الربط يعمل فقط عند فتح الصفحة داخل Claude بحساب مسجّل.", "warn"); return; }
+    busy = true; $("#syncBtn").disabled = true; setMsg("جاري القراءة من الشيت...", "");
+    try {
+      var keys = null, described = false;
+      async function describe(){ try { var d = await mcp.describeTool(SERVER, TOOL); keys = pickKeys(d.inputSchema); described = !!keys; } catch (e) {} }
+      async function call(){
+        var k = keys || { id: "spreadsheetId", range: "range", arr: false }, input = {};
+        input[k.id] = id; input[k.range] = k.arr ? [RANGE] : RANGE;
+        return mcp.callTool(SERVER, TOOL, input, { cache: false });
+      }
+      await describe();
+      var res;
+      try { res = await call(); }
+      catch (e) {
+        if (e && e.code === "tool_error" && !described){ await describe(); if (described) res = await call(); else throw e; }
+        else throw e;
+      }
+      var rows = findValues(res && (res.payload != null ? res.payload : res.content));
+      if (!rows || rows.length < 1){ setMsg("الشيت فارغ أو لم أجد فيه صفوفًا. تأكد من وجود صف العناوين وصف لكل صنف.", "warn"); return; }
+      var items = rowsToItems(rows.slice(1));
+      if (!items.length){ setMsg("وجدت صف العناوين فقط. أضف الأصناف تحت العناوين.", "warn"); return; }
+      setItems(items, "sheet");
+      setMsg("تم تحديث " + nf.format(items.length) + " صنف من الشيت.", "ok");
+    } catch (e) {
+      var ex = explain(e); setMsg(ex[0], ex[1]);
+    } finally { busy = false; $("#syncBtn").disabled = false; }
+  }
+
+  /* ---- wire up ---- */
+  ["#q", "#sort", "#lowOnly"].forEach(function(s){ $(s).addEventListener("input", render); });
+  $("#syncBtn").addEventListener("click", loadSheet);
+  $("#sheetLink").addEventListener("keydown", function(e){ if (e.key === "Enter") loadSheet(); });
+  $("#copyBtn").addEventListener("click", copyOrder);
+  $("#clearBtn").addEventListener("click", function(){ state.basket = {}; $("#slipMsg").textContent = ""; $("#fallback").hidden = true; renderSlip(); });
+
+  setItems(rowsToItems(SAMPLE), "sample");
+  var saved = ""; try { saved = localStorage.getItem("cheese-sheet-link") || ""; } catch (e) {}
+  if (saved){ $("#sheetLink").value = saved; if (parseId(saved)) loadSheet(); }
+  else { $("#sheetBox").open = true; }
+})();
+</script>
+
+</body></html>
